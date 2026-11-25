@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lumi · Asistente de RRHH de Lumen Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236366f1'/><stop offset='1' stop-color='%23a855f7'/></linearGradient></defs><rect width='100' height='100' rx='28' fill='url(%23g)'/><text x='50' y='68' font-size='52' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>L</text></svg>">
+</head>
+<body>
+  <div class="fondo" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <div class="app">
+    <!-- ============ BARRA LATERAL ============ -->
+    <aside class="lateral" id="lateral">
+      <div class="marca">
+        <div class="logo">L</div>
+        <div>
+          <strong>Lumen People</strong>
+          <small>Asistente de RRHH</small>
+        </div>
+      </div>
+
+      <button class="btn-nueva" id="btnNueva"><i data-i="plus"></i>Nueva conversación</button>
+
+      <nav class="temas">
+        <p class="etiqueta">Temas rápidos</p>
+        <button class="tema" data-pregunta="¿Cuántos días de vacaciones tengo al año y cómo las pido?"><span class="ico t1"><i data-i="calendar"></i></span>Vacaciones</button>
+        <button class="tema" data-pregunta="¿Cuál es el salario base de cada categoría y cuándo se cobra la nómina?"><span class="ico t2"><i data-i="wallet"></i></span>Nómina y salario</button>
+        <button class="tema" data-pregunta="¿Cuántos días puedo teletrabajar y qué compensación recibo?"><span class="ico t3"><i data-i="house"></i></span>Teletrabajo</button>
+        <button class="tema" data-pregunta="¿Cuánto son las dietas y el kilometraje en un viaje de trabajo?"><span class="ico t4"><i data-i="plane"></i></span>Viajes y dietas</button>
+        <button class="tema" data-pregunta="¿Qué permisos retribuidos tengo?"><span class="ico t5"><i data-i="filecheck"></i></span>Permisos</button>
+      </nav>
+
+      <div class="como">
+        <p class="etiqueta">Cómo funciona</p>
+        <div class="agente" data-agente="supervisor">
+          <span class="punto sup"><i data-i="compass"></i></span>
+          <div><strong>Supervisor</strong><small>Decide quién actúa · LangGraph</small></div>
+        </div>
+        <div class="rama">
+          <div class="agente" data-agente="documentalista">
+            <span class="punto doc"><i data-i="book"></i></span>
+            <div><strong>Documentalista</strong><small>RAG · ChromaDB · MCP</small></div>
+          </div>
+          <div class="agente" data-agente="calculadora">
+            <span class="punto calc"><i data-i="calculator"></i></span>
+            <div><strong>Calculadora</strong><small>5 herramientas de cálculo</small></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="aviso">Lumen Analytics es una empresa ficticia · Proyecto académico ICADE</p>
+    </aside>
+    <div class="velo" id="velo"></div>
+
+    <!-- ============ ZONA DE CHAT ============ -->
+    <main class="chat">
+      <header class="barra">
+        <button class="btn-icono solo-movil" id="btnMenu" aria-label="Menú"><i data-i="menu"></i></button>
+        <div class="titulo">
+          <span class="mini-orbe"></span>
+          <div><strong>Lumi</strong><small id="estadoTexto">Conectando…</small></div>
+        </div>
+        <span class="estado" id="estado"></span>
+        <button class="btn-icono" id="btnTema" aria-label="Cambiar tema"><i data-i="moon"></i></button>
+      </header>
+
+      <section class="mensajes" id="mensajes">
+        <div class="bienvenida" id="bienvenida">
+          <div class="orbe"><i data-i="sparkles"></i></div>
+          <h1>Hola, soy <span class="degradado">Lumi</span></h1>
+          <p>Tu asistente de Recursos Humanos. Pregúntame por vacaciones, nóminas, teletrabajo o viajes: busco en la normativa interna y hago las cuentas por ti.</p>
+          <div class="alerta" id="alerta" hidden></div>
+          <div class="sugerencias">
+            <button class="sugerencia" data-pregunta="Entré en la empresa el 1 de septiembre de 2026. ¿Cuántos días de vacaciones me tocan este año?">
+              <span class="ico t1"><i data-i="calendar"></i></span>
+              <strong>Mis vacaciones</strong>
+              <span>Entré el 1 de septiembre, ¿cuántos días me tocan este año?</span>
+            </button>
+            <button class="sugerencia" data-pregunta="Soy Analista y llevo 7 años en la empresa. ¿Cuánto cobraría neto al mes en 14 pagas?">
+              <span class="ico t2"><i data-i="wallet"></i></span>
+              <strong>Mi sueldo neto</strong>
+              <span>Soy Analista con 7 años de antigüedad, ¿cuánto cobro neto?</span>
+            </button>
+            <button class="sugerencia" data-pregunta="Viajo a Lisboa por trabajo 3 días con 2 noches de hotel. ¿Cuánto me pagan de dietas?">
+              <span class="ico t4"><i data-i="plane"></i></span>
+              <strong>Dietas de un viaje</strong>
+              <span>3 días en Lisboa con 2 noches, ¿cuánto me pagan?</span>
+            </button>
+            <button class="sugerencia" data-pregunta="¿Puedo teletrabajar desde Italia durante un mes entero?">
+              <span class="ico t3"><i data-i="house"></i></span>
+              <strong>Teletrabajo</strong>
+              <span>¿Puedo teletrabajar desde Italia un mes entero?</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="redactor">
+        <form class="caja" id="formulario">
+          <textarea id="entrada" rows="1" placeholder="Escribe tu pregunta sobre RRHH…" autocomplete="off"></textarea>
+          <button type="submit" class="btn-enviar" id="btnEnviar" aria-label="Enviar" disabled><i data-i="arrowup"></i></button>
+        </form>
+        <p class="pista"><kbd>Enter</kbd> para enviar · <kbd>Shift</kbd> + <kbd>Enter</kbd> nueva línea · Las respuestas son orientativas</p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
