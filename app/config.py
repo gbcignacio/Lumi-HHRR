@@ -60,11 +60,32 @@ def crear_modelo():
             temperature=0,
             **extra,
         )
+    # Sin reintentos: si llega al límite (429) pasa al instante al modelo de respaldo
+    return _modelo_groq(nombre_modelo(), reintentos=0 if crear_modelos_respaldo() else 3)
+
+
+def _modelo_groq(nombre: str, reintentos: int):
     extra = {}
-    if "gpt-oss" in nombre_modelo():
+    if "gpt-oss" in nombre:
         # Razonamiento corto: respuestas más rápidas y menos tokens (límite gratuito de Groq)
         extra = {"reasoning_effort": "low"}
-    return init_chat_model(nombre_modelo(), temperature=0, max_retries=4, **extra)
+    elif "qwen" in nombre:
+        extra = {"reasoning_format": "hidden"}  # que no aparezca el <think> en la respuesta
+    return init_chat_model(nombre, temperature=0, max_retries=reintentos, timeout=60, **extra)
+
+
+def crear_modelos_respaldo() -> list:
+    """Modelos de Groq que se usan si el principal llega al límite gratuito (429).
+
+    Cada modelo tiene su propio cupo de tokens por minuto y por día, así que encadenarlos
+    multiplica las preguntas que se pueden hacer. Se configuran en MODELOS_RESPALDO (.env).
+    """
+    if PROVEEDOR != "groq":
+        return []
+    nombres = os.getenv("MODELOS_RESPALDO", "groq:openai/gpt-oss-20b,groq:qwen/qwen3.8-27b")
+    nombres = [n.strip() for n in nombres.split(",") if n.strip()]
+    # Solo el último de la cadena espera y reintenta; los demás ceden el turno al siguiente
+    return [_modelo_groq(n, reintentos=3 if i == len(nombres) - 1 else 0) for i, n in enumerate(nombres)]
 
 
 class EmbeddingsLocales(Embeddings):

@@ -12,7 +12,7 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from pydantic import BaseModel, Field
 
 from app.agentes import crear_especialistas
-from app.config import crear_modelo
+from app.config import crear_modelo, crear_modelos_respaldo
 
 MAX_PASOS = 4  # límite de seguridad para que el supervisor no entre en bucle
 MAX_POR_AGENTE = 2  # veces que puede actuar cada especialista en una misma pregunta
@@ -80,7 +80,8 @@ Ve directo a la respuesta: NO saludes ni te presentes, salvo que el mensaje sea 
 saludo o algo ajeno a RRHH (entonces preséntate brevemente y di en qué puedes ayudar).
 NO hagas cuentas tú: si la calculadora ha dado un resultado, ese es el dato final; dalo
 con claridad y resume en una lista corta los datos que se han usado.
-Si no hay información suficiente, dilo y sugiere escribir a rrhh@lumen-analytics.example."""
+Si la información recogida responde a la pregunta, úsala aunque sea breve.
+Solo si de verdad no hay información suficiente, dilo y sugiere escribir a rrhh@lumen-analytics.example."""
 
 
 def _texto(estado: Estado) -> str:
@@ -89,8 +90,13 @@ def _texto(estado: Estado) -> str:
 
 async def construir_grafo(modelo=None, herramientas_mcp=None):
     modelo = modelo or crear_modelo()
-    especialistas = await crear_especialistas(modelo, herramientas_mcp)
+    respaldos = crear_modelos_respaldo()
+    especialistas = await crear_especialistas(modelo, herramientas_mcp, respaldos)
     decisor = modelo.with_structured_output(Decision)  # responde con el esquema Decision
+    redactor = modelo
+    if respaldos:  # si el principal llega al límite, se prueba con el siguiente modelo
+        decisor = decisor.with_fallbacks([m.with_structured_output(Decision) for m in respaldos])
+        redactor = modelo.with_fallbacks(respaldos)
 
     # --- Nodos: reciben el estado y devuelven solo lo que cambian ---
     def _veces(estado: Estado, nombre: str) -> int:
@@ -117,7 +123,12 @@ async def construir_grafo(modelo=None, herramientas_mcp=None):
         # y no se termina sin la calculadora si la pregunta pedía una cuenta
         if decision.siguiente == "FIN" or _veces(estado, decision.siguiente) >= MAX_POR_AGENTE:
             return _terminar(estado, necesita)
-        return {"siguiente": decision.siguiente, "tarea": decision.tarea, "necesita_calculo": necesita}
+        tarea = decision.tarea.strip()
+        if not tarea:  # a veces el modelo deja el encargo vacío: le pasamos la pregunta tal cual
+            tarea = f"Pregunta del empleado: {estado['messages'][-1].text}"
+            if estado.get("hallazgos"):
+                tarea += f"\nInformación ya recogida:\n{_texto(estado)}"
+        return {"siguiente": decision.siguiente, "tarea": tarea, "necesita_calculo": necesita}
 
     def crear_nodo(nombre: str):
         async def nodo(estado: Estado) -> dict:
@@ -137,7 +148,7 @@ async def construir_grafo(modelo=None, herramientas_mcp=None):
 
     async def responder(estado: Estado) -> dict:
         prompt = PROMPT_RESPUESTA.format(hallazgos=_texto(estado))
-        respuesta = await modelo.ainvoke([SystemMessage(prompt), *estado["messages"]])
+        respuesta = await redactor.ainvoke([SystemMessage(prompt), *estado["messages"]])
         return {"messages": [respuesta]}
 
     # --- Grafo: nodos y aristas ---

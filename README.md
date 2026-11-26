@@ -63,7 +63,7 @@ Cada especialista vuelve siempre al supervisor, que decide el siguiente paso con
 
 | Elemento | En este proyecto |
 |---|---|
-| LLM | **Groq** con `openai/gpt-oss-120b` (plan gratuito). Alternativas: Ollama Cloud u Ollama local · `app/config.py` |
+| LLM | **Groq** con `openai/gpt-oss-120b` (plan gratuito). Si llega al límite, pasa al instante a modelos de respaldo (`gpt-oss-20b`, `qwen3.8-27b`), cada uno con su propio cupo. Alternativas: Ollama Cloud u Ollama local · `app/config.py` |
 | Embeddings | `paraphrase-multilingual-MiniLM-L12-v2` en local con **fastembed** |
 | Troceado | Por apartados Markdown (`##`) y después ≈500 caracteres con 50 de solape |
 | Base vectorial | **ChromaDB** persistida en `chroma_db/` |
@@ -131,6 +131,7 @@ pip install -r requirements.txt
 # 2. Modelo de lenguaje: copia .env.example a .env y deja activa UNA opción
 copy .env.example .env                 # Windows  (macOS/Linux: cp .env.example .env)
 #    Recomendado: Groq -> GROQ_API_KEY=gsk_... (gratis, sin tarjeta) y MODELO=groq:openai/gpt-oss-120b
+#    (opcional) MODELOS_RESPALDO=groq:openai/gpt-oss-20b,groq:qwen/qwen3.8-27b
 #    Alternativas: Ollama Cloud (necesita saldo) u Ollama local (muy lento sin tarjeta gráfica)
 
 # 3. Ingesta: crea chroma_db/ (la primera vez descarga ~220 MB de embeddings)
@@ -173,7 +174,7 @@ python server.py                       # y abre http://127.0.0.1:8000
 | La web dice «No existe chroma_db/» | Ejecuta `python -m app.ingesta` |
 | `NotImplementedError` al arrancar en Windows | No uses `uvicorn --reload`; usa `python server.py` |
 | `Connection closed` al cargar herramientas MCP | Ejecuta `python -m app.servidor_mcp` a mano para ver el error |
-| Error 429 | Límite por minuto del plan gratuito (Groq): espera unos segundos |
+| Error 429 | Límite por minuto del plan gratuito de Groq (8.000 tokens/min por modelo; una pregunta gasta unos 11.000). El asistente cambia solo a los modelos de `MODELOS_RESPALDO`; si fallan todos, espera un minuto |
 | Conflicto de versiones de `mcp` | Mantén `fastmcp>=3.0,<4.0` |
 
 ## 7. Usar el servidor MCP desde Claude Code (extra)

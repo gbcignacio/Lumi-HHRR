@@ -7,6 +7,7 @@ import sys
 from datetime import date
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import ModelFallbackMiddleware
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 from app.config import RAIZ
@@ -32,8 +33,10 @@ async def cargar_herramientas_mcp() -> list:
     return await crear_cliente_mcp().get_tools()
 
 
-async def crear_especialistas(modelo, herramientas_mcp=None) -> dict:
+async def crear_especialistas(modelo, herramientas_mcp=None, respaldos=None) -> dict:
     """Devuelve un diccionario {nombre: agente}."""
+    # Si el modelo principal falla (p. ej. límite 429), el agente reintenta con los de respaldo
+    middleware = [ModelFallbackMiddleware(*respaldos)] if respaldos else []
     if herramientas_mcp is None:
         herramientas_mcp = await cargar_herramientas_mcp()
 
@@ -44,9 +47,11 @@ async def crear_especialistas(modelo, herramientas_mcp=None) -> dict:
         "Busca SIEMPRE con tu herramienta (puedes hacer varias búsquedas) y responde solo con lo "
         "que digan los documentos, copiando las cifras exactas y citando el fichero de la fuente. "
         "Si no está en los documentos, dilo claramente. Sé breve: como mucho 8 líneas, "
-        "sin tablas, solo los datos que te piden. NUNCA hagas cuentas ni apliques las reglas "
+        "sin tablas, solo los datos que te piden, en frases completas que digan a qué se "
+        "refiere cada cifra (p. ej. «El permiso por matrimonio es de 15 días naturales»). NUNCA hagas cuentas ni apliques las reglas "
         "al caso concreto: eso lo hace la calculadora. Tú solo das las reglas y cifras.",
         name="documentalista",
+        middleware=middleware,
     )
     calculadora = create_agent(
         modelo,
@@ -58,5 +63,6 @@ async def crear_especialistas(modelo, herramientas_mcp=None) -> dict:
         "resultado de la herramienta tal cual. Para el sueldo neto: primero "
         "salario_con_antiguedad y después salario_neto con el bruto que te devuelva.",
         name="calculadora",
+        middleware=middleware,
     )
     return {"documentalista": documentalista, "calculadora": calculadora}
